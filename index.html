@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Silent English Trainer</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #2a2a4a;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #7c83ff;
+        }
+
+        .session-info {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* Category Selector */
+        .category-bar {
+            padding: 12px 20px;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .category-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-chip {
+            flex-shrink: 0;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid #3a3a5a;
+            background: transparent;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .category-chip.active {
+            background: #7c83ff;
+            border-color: #7c83ff;
+            color: #fff;
+        }
+
+        /* Progress */
+        .progress-bar {
+            padding: 8px 20px;
+        }
+
+        .progress-track {
+            height: 4px;
+            background: #2a2a4a;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c83ff, #a78bfa);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        /* Card Area */
+        .card-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            width: 100%;
+            background: #16213e;
+            border-radius: 16px;
+            padding: 32px 24px;
+            text-align: center;
+            border: 1px solid #2a2a4a;
+            position: relative;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .card:active {
+            transform: scale(0.98);
+        }
+
+        .scene-label {
+            font-size: 11px;
+            color: #7c83ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .japanese-text {
+            font-size: 20px;
+            line-height: 1.6;
+            color: #fff;
+            margin-bottom: 24px;
+            font-weight: 500;
+        }
+
+        .hint-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 16px;
+            font-style: italic;
+        }
+
+        .english-answer {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #a78bfa;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+
+        .english-answer.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .english-note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 12px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .english-note.visible {
+            opacity: 1;
+        }
+
+        /* Timer */
+        .timer {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #444;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer.warning {
+            color: #f59e0b;
+        }
+
+        .timer.danger {
+            color: #ef4444;
+        }
+
+        /* Controls */
+        .controls {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn-reveal {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #7c83ff;
+            color: #fff;
+        }
+
+        .btn-reveal:active {
+            transform: scale(0.97);
+        }
+
+        .btn-reveal.revealed {
+            background: #2a2a4a;
+            color: #888;
+        }
+
+        .rating-buttons {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .rating-buttons.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .btn-rating {
+            flex: 1;
+            padding: 14px 8px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-rating:active {
+            transform: scale(0.95);
+        }
+
+        .btn-hard {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .btn-medium {
+            background: #f59e0b;
+            color: #fff;
+        }
+
+        .btn-easy {
+            background: #10b981;
+            color: #fff;
+        }
+
+        /* Home Screen */
+        .home-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .home-screen h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: #7c83ff;
+        }
+
+        .home-screen p {
+            color: #888;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .home-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 32px;
+        }
+
+        .stat-box {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 16px 8px;
+            border: 1px solid #2a2a4a;
+        }
+
+        .stat-box .number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #7c83ff;
+        }
+
+        .stat-box .label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .btn-start {
+            width: 100%;
+            padding: 18px;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #7c83ff, #a78bfa);
+            color: #fff;
+            transition: all 0.2s;
+        }
+
+        .btn-start:active {
+            transform: scale(0.97);
+        }
+
+        /* Result Screen */
+        .result-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .result-screen h2 {
+            font-size: 24px;
+            margin-bottom: 24px;
+            color: #7c83ff;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 32px;
+        }
+
+        .result-stat {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px 12px;
+            border: 1px solid #2a2a4a;
+        }
+
+        .result-stat .number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #a78bfa;
+        }
+
+        .result-stat .label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        /* Settings */
+        .settings-btn {
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* Input mode */
+        .input-mode {
+            margin-top: 12px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 10px;
+            border: 1px solid #3a3a5a;
+            background: #0f1629;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: #7c83ff;
+        }
+
+        .input-field::placeholder {
+            color: #444;
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease;
+        }
+
+        /* Streak indicator */
+        .streak {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #f59e0b;
+        }
+
+        .streak-icon {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- Home Screen -->
+        <div class="home-screen" id="homeScreen">
+            <h2>🤫 Silent English</h2>
+            <p>声を出さずに英語脳を鍛える<br>チーム会話特化トレーニング</p>
+            
+            <div class="home-stats">
+                <div class="stat-box">
+                    <div class="number" id="statTotal">0</div>
+                    <div class="label">累計回答</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number" id="statStreak">0</div>
+                    <div class="label">連続日数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number" id="statMastered">0</div>
+                    <div class="label">習得済み</div>
+                </div>
+            </div>
+
+            <button class="btn-start" onclick="startSession()">トレーニング開始</button>
+        </div>
+
+        <!-- Training Screen -->
+        <div class="training-screen hidden" id="trainingScreen">
+            <div class="header">
+                <h1>Silent English</h1>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="streak" id="streakDisplay">
+                        <span class="streak-icon">🔥</span>
+                        <span id="currentStreak">0</span>
+                    </div>
+                    <button class="settings-btn" onclick="goHome()">✕</button>
+                </div>
+            </div>
+
+            <div class="category-bar" id="categoryBar"></div>
+
+            <div class="progress-bar">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="progressText">0 / 10</div>
+            </div>
+
+            <div class="card-area">
+                <div class="card" id="card">
+                    <div class="timer" id="timer">5</div>
+                    <div class="scene-label" id="sceneLabel"></div>
+                    <div class="japanese-text" id="japaneseText"></div>
+                    <div class="hint-text" id="hintText"></div>
+                    <div class="english-answer" id="englishAnswer"></div>
+                    <div class="english-note" id="englishNote"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-reveal" id="btnReveal" onclick="revealAnswer()">タップで回答を表示</button>
+                <div class="rating-buttons" id="ratingButtons">
+                    <button class="btn-rating btn-hard" onclick="rateAndNext('hard')">むずい 😅</button>
+                    <button class="btn-rating btn-medium" onclick="rateAndNext('medium')">まあまあ 🤔</button>
+                    <button class="btn-rating btn-easy" onclick="rateAndNext('easy')">余裕 💪</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <h2>セッション完了！</h2>
+            <div class="result-stats">
+                <div class="result-stat">
+                    <div class="number" id="resultTotal">10</div>
+                    <div class="label">回答数</div>
+                </div>
+                <div class="result-stat">
+                    <div class="number" id="resultEasy">0</div>
+                    <div class="label">余裕 💪</div>
+                </div>
+                <div class="result-stat">
+                    <div class="number" id="resultMedium">0</div>
+                    <div class="label">まあまあ 🤔</div>
+                </div>
+                <div class="result-stat">
+                    <div class="number" id="resultHard">0</div>
+                    <div class="label">むずい 😅</div>
+                </div>
+            </div>
+            <button class="btn-start" onclick="startSession()">もう1セット</button>
+            <button class="btn-start" style="margin-top:12px;background:#2a2a4a;" onclick="goHome()">ホームに戻る</button>
+        </div>
+    </div>
+
+    <script src="phrases.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
